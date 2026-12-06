@@ -52,7 +52,7 @@ def imprimir_tabla(categoria: str, resultados: dict[str, Precision], sin_etiquet
 
 def dibujar_panel(ax, categoria: str, resultados: dict[str, Precision], x_min: float) -> None:
     kdf = resultados[EXTRACTOR_KDF]
-    parsers = sorted(PARSERS, key=lambda m: (-resultados[m].p, m))
+    parsers = list(PARSERS)  # mismo orden fijo en todas las categorías
     orden = [EXTRACTOR_KDF, *parsers]
     # KDF separado de los parsers por un pequeño hueco.
     posiciones = [0.0] + [1.5 + i for i in range(len(parsers))]
@@ -76,7 +76,7 @@ def dibujar_panel(ax, categoria: str, resultados: dict[str, Precision], x_min: f
             linestyle="none",
             zorder=3,
         )
-        ax.text(ls + 0.012, y, f"{r.p:.3f}", va="center", ha="left", fontsize=9, color=TINTA)
+        ax.text(ls + 0.012, y, f"{r.p:.3f} ({r.errores})", va="center", ha="left", fontsize=9, color=TINTA)
 
     ax.set_yticks(posiciones, orden)
     ax.set_ylim(posiciones[-1] + 0.7, -0.7)
@@ -96,24 +96,24 @@ def generar_figura(resultados: dict[str, dict[str, Precision]], n: int, sufijo: 
     for ax, categoria in zip(ejes.flat, CATEGORIAS):
         dibujar_panel(ax, categoria, resultados[categoria], x_min)
     for ax in ejes[1]:
-        ax.set_xlabel("Precisión frente a la lectura humana")
+        ax.set_xlabel("Accuracy against human reading")
 
     # La leyenda explica las formas en tinta neutra; el color identifica al
     # extractor y su nombre ya aparece en cada fila.
     gris = TINTA_SECUNDARIA
     leyenda = [
-        Line2D([], [], marker="s", color=gris, markersize=8, linestyle="none", label="KDF (referencia)"),
+        Line2D([], [], marker="s", color=gris, markersize=8, linestyle="none", label="KDF (reference)"),
         Line2D([], [], marker="o", color=gris, markersize=7, linestyle="none", label="Request Parser"),
-        Line2D([], [], color=gris, linewidth=2, label="IC 95 %"),
+        Line2D([], [], color=gris, linewidth=2, label="95% CI"),
         Line2D([], [], color=COLOR_EXTRACTOR[EXTRACTOR_KDF], linewidth=1.2, linestyle=":",
-               label="Precisión de KDF"),
+               label="KDF accuracy"),
         Line2D(
             [], [], marker="o", markerfacecolor=BLANCO, markeredgecolor=gris, markeredgewidth=1.6,
-            markersize=7, linestyle="none", label="Menos de 5 aciertos o 5 errores",
+            markersize=7, linestyle="none", label="Fewer than 5 correct or 5 errors",
         ),
     ]
     fig.legend(handles=leyenda, loc="lower center", ncol=5, frameon=False, fontsize=9)
-    fig.suptitle(f"Precisión por extractor y categoría (n = {n})", fontweight="bold")
+    fig.suptitle(f"Accuracy by extractor and category (n = {n})", fontweight="bold")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
 
     rutas = [DIR_FIGURAS / f"precision_intervalos{sufijo}.{ext}" for ext in ("png", "pdf")]
