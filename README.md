@@ -72,27 +72,6 @@ Cada entrada de `filas` en `muestra.json` contiene:
 | `parsers` | Etiquetas asignadas por cada uno de los cinco modelos parser |
 | `id_anotacion` | `id` del texto en los CSV de anotación |
 
-### Resultados
-
-Precisión frente a la lectura humana (n = 390), con el margen de error al 95 %:
-
-| Extractor | Day | Hour | Sensor | Priority |
-|---|---|---|---|---|
-| **KDF** | 0,887 ± 0,031 | 0,972 ± 0,016 | 0,887 ± 0,031 | 0,877 ± 0,033 |
-| `gemma2:27b` | 0,954 ± 0,021 | 0,972 ± 0,016 | 0,982 ± 0,013 | 0,982 ± 0,013 |
-| `llama3.1:8b` | 0,956 ± 0,020 | 0,990 ± 0,010 † | 0,977 ± 0,015 | 0,977 ± 0,015 |
-| `phi3.5:3.8b` | 0,954 ± 0,021 | 0,990 ± 0,010 † | 0,979 ± 0,014 | 0,972 ± 0,016 |
-| `phi4:14b` | 0,954 ± 0,021 | 0,990 ± 0,010 † | 0,979 ± 0,014 | 0,977 ± 0,015 |
-| `qwen2:7b` | 0,879 ± 0,032 | 0,990 ± 0,010 † | 0,982 ± 0,013 | 0,969 ± 0,017 |
-
-† Menos de cinco errores: el margen es solo indicativo.
-
-![Precisión de cada extractor frente a la lectura humana, con intervalos de confianza al 95 %](muestra/figuras/precision_intervalos.png)
-
-- **Sensor y Priority:** los cinco modelos superan a KDF, que tiende a asignar `SAR` y prioridad media.
-- **Day:** cuatro modelos superan a KDF. La excepción es `qwen2:7b`, que suele confundir `tomorrow` con `today`.
-- **Hour:** no hay diferencias, porque la franja suele aparecer escrita de forma literal.
-
 ### Reproducir los resultados
 
 Los scripts requieren Python 3.10 o superior y `matplotlib`. No necesitan Ollama ni los demás repositorios, porque solo leen los archivos de `muestra/`.
@@ -109,8 +88,6 @@ python muestra/ejemplos_errores.py
 | `evaluar_precision.py` | Tabla por consola y `figuras/precision_intervalos.png` y `.pdf` |
 | `evaluar_matrices_confusion.py` | Tablas por consola y `figuras/confusion_{categoria}.pdf`. En `day` y `hour`, el panel de KDF tiene una columna adicional para los textos sin etiqueta. |
 | `ejemplos_errores.py` | `ejemplos_errores.csv`. Admite `--por-categoria`, `--semilla` y `--salida`. |
-
-Los dos primeros admiten `--por-texto`, que cuenta cada texto una sola vez (n = 385).
 
 ## Evaluación completa
 
@@ -159,36 +136,6 @@ Valores posibles de `parsed`:
 | `hour` | `morning`, `mid-day`, `afternoon`, `evening`, `overnight` |
 | `sensor` | `VISUAL`, `SAR`, `TIR`, `VNIR`, `NIR` |
 | `priority` | La descripción completa del nivel, que empieza por `low`, `medium` o `high` |
-
-### Antes de analizar estos datos
-
-- **`parser_match` no mide la calidad del parser.** Un `false` puede deberse a que la solicitud se generó mal o a que el parser la leyó mal. La calidad del parser se mide en `muestra/`, frente a la lectura humana.
-- **Chain-of-Thought necesita un filtro.** Aquí se incluyen las solicitudes que filtran su razonamiento. Ese razonamiento copia los valores esperados, así que el parser puede acertar sobre un texto que no es una solicitud. En el proyecto, esos casos cuentan como fallo en todas las categorías. Para identificarlos hace falta el texto, que está en KeplerDF-Datos; la regla está en su script `analysis/generar_unificado.py`.
-
-### Ejemplo de uso
-
-Precisión en `day` de tres estrategias a temperatura 0.0, según `phi4:14b`, en una repetición de la máquina A. Se ejecuta desde la raíz del repositorio:
-
-```python
-import json
-import pathlib
-
-parser = "phi4_14b"
-for estrategia in ("zero_shot", "few_shot", "chaining"):
-    aciertos = total = 0
-    patron = f"maquina_a/*/{estrategia}/temp_0.0/rep_1/*/parsed_requests_{parser}.json"
-    for archivo in pathlib.Path(".").glob(patron):
-        for tarea in json.loads(archivo.read_text(encoding="utf-8")):
-            aciertos += tarea["parser_match"]["day_match"]
-            total += 1
-    print(f"{estrategia}: {aciertos / total:.3f} ({total} solicitudes)")
-```
-
-```
-zero_shot: 0.921 (2550 solicitudes)
-few_shot: 0.992 (2550 solicitudes)
-chaining: 0.995 (2550 solicitudes)
-```
 
 ### Cómo se generó
 
